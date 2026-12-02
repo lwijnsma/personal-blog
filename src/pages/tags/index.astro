@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { frontmatter as cv } from '../../content/cv.md';
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('blog');
+const tags = [...new Set(posts.flatMap((post) => post.data.tags))].sort();
+---
+
+<BaseLayout title={`${cv.name} — Tags`}>
+  <h1 class="text-2xl font-bold tracking-tight mb-8">Tags</h1>
+  <div class="flex flex-wrap gap-3">
+    {tags.map((tag) => (
+      <a
+        href={`/tags/${tag}`}
+        class="text-sm px-3 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+      >
+        #{tag}
+      </a>
+    ))}
+  </div>
+</BaseLayout>

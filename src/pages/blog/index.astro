@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { frontmatter as cv } from '../../content/cv.md';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog'))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout title={`${cv.name} — Blog`}>
+  <h1 class="text-2xl font-bold tracking-tight mb-8">Blog</h1>
+  <ul class="space-y-6">
+    {posts.map((post) => (
+      <li>
+        <a href={`/blog/${post.id}`} class="block group">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 class="font-medium group-hover:underline">{post.data.title}</h2>
+            <time class="text-sm text-neutral-500 shrink-0" datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+            </time>
+          </div>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-1">{post.data.description}</p>
+        </a>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
