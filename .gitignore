@@ -2,3 +2,4 @@ dist/
 .yarn/
 .astro/
 node_modules/
+.wrangler/
