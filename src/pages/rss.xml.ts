@@ -1,15 +1,14 @@
-import { getCollection } from "astro:content";
 import rss from "@astrojs/rss";
 import type { APIContext } from "astro";
+import { RSS_TITLE } from "../consts";
+import { getSortedPosts } from "../lib/content";
 
 export async function GET(context: APIContext) {
-    const posts = (await getCollection("blog")).sort(
-        (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-    );
+    const posts = await getSortedPosts();
 
     return rss({
-        title: "Laurens Wijnsma — Tech Blog",
-        description: "Artikelen over mijn homelab, networking en security.",
+        title: RSS_TITLE,
+        description: "Articles about my homelab, networking and security.",
         site: context.site!,
         items: posts.map((post) => ({
             title: post.data.title,

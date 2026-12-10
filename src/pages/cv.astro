@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCv } from '../lib/content';
+
+const cv = await getCv();
+const headingClass =
+  'text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-3';
+---
+
+<BaseLayout title="CV" description={`CV of ${cv.name}: work history, certifications and education.`}>
+  <h1 class="text-2xl font-bold tracking-tight mb-8">CV</h1>
+
+  <div class="space-y-10">
+    <section>
+      <h2 class={headingClass}>Work History</h2>
+      <ul class="space-y-3 text-sm">
+        {cv.work.map((item) => (
+          <li class="flex justify-between gap-4">
+            <div>
+              <span class="font-medium">{item.role}</span> · {item.company}
+            </div>
+            <span class="text-neutral-500 shrink-0">{item.dates}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2 class={headingClass}>Certifications</h2>
+      <ul class="space-y-2 text-sm">
+        {cv.certifications.map((item) => (
+          <li class="flex justify-between gap-4">
+            {item.url ? (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium hover:underline"
+              >
+                {item.name}<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              <span class="font-medium">{item.name}</span>
+            )}
+            <span class="text-neutral-500 shrink-0">{item.date}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2 class={headingClass}>Education</h2>
+      <ul class="space-y-2 text-sm">
+        {cv.education.map((item) => (
+          <li class="flex justify-between gap-4">
+            <div>
+              {item.url ? (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium hover:underline"
+                >
+                  {item.degree}<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span class="font-medium">{item.degree}</span>
+              )} · {item.school}
+            </div>
+            <span class="text-neutral-500 shrink-0">{item.dates}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

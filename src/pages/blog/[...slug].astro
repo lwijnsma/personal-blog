@@ -1,37 +1,122 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import FormattedDate from '../../components/FormattedDate.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSortedPosts, readingTime, tagSlug } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
-  return posts.map((post) => ({
+  const posts = await getSortedPosts();
+  return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post },
+    props: {
+      post,
+      // Posts are sorted newest-first, so "next" is the older post.
+      newer: posts[i - 1],
+      older: posts[i + 1],
+    },
   }));
 }
 
-const { post } = Astro.props;
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
+const minutes = readingTime(post.body);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  type="article"
+  pubDate={post.data.pubDate}
+  tags={post.data.tags}
+>
   <article>
+    <a href="/blog" class="text-sm text-neutral-500 hover:underline mb-6 inline-block">← All posts</a>
+
     <header class="mb-8">
       <h1 class="text-2xl font-bold tracking-tight mb-2">{post.data.title}</h1>
-      <div class="flex flex-wrap items-center gap-3 text-sm text-neutral-500">
-        <time datetime={post.data.pubDate.toISOString()}>
-          {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-        </time>
-        <span>·</span>
-        <div class="flex gap-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500">
+        <FormattedDate date={post.data.pubDate} />
+        <span aria-hidden="true">·</span>
+        <span>{minutes} min read</span>
+        <span aria-hidden="true">·</span>
+        <ul class="flex gap-2" aria-label="Tags">
           {post.data.tags.map((tag) => (
-            <a href={`/tags/${tag}`} class="hover:underline">#{tag}</a>
+            <li><a href={`/tags/${tagSlug(tag)}`} class="hover:underline">#{tag}</a></li>
           ))}
-        </div>
+        </ul>
       </div>
     </header>
-    <div class="space-y-4 leading-relaxed">
+
+    <div class="prose prose-neutral dark:prose-invert max-w-none leading-relaxed">
       <Content />
     </div>
   </article>
+
+  {(newer || older) && (
+    <nav aria-label="More posts" class="mt-16 pt-8 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-2 gap-6 text-sm">
+      <div>
+        {older && (
+          <a href={`/blog/${older.id}`} class="group block">
+            <span class="block text-neutral-500">← Older</span>
+            <span class="font-medium group-hover:underline">{older.data.title}</span>
+          </a>
+        )}
+      </div>
+      <div class="text-right">
+        {newer && (
+          <a href={`/blog/${newer.id}`} class="group block">
+            <span class="block text-neutral-500">Newer →</span>
+            <span class="font-medium group-hover:underline">{newer.data.title}</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  )}
 </BaseLayout>
+
+<script>
+  const svg = (path: string) =>
+    `<svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="${path}"/></svg>`;
+
+  // Heroicons (MIT): clipboard-document, check, x-mark
+  const ICONS = {
+    copy: svg('M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184'),
+    check: svg('m4.5 12.75 6 6 9-13.5'),
+    failed: svg('M6 18 18 6M6 6l12 12'),
+  };
+  const LABELS = { copy: 'Copy code', check: 'Copied', failed: 'Copy failed' };
+
+  const render = (button: HTMLButtonElement, state: keyof typeof ICONS) => {
+    button.innerHTML = `${ICONS[state]}<span class="sr-only">${LABELS[state]}</span>`;
+  };
+
+  document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'relative group';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    render(button, 'copy');
+    button.setAttribute('aria-live', 'polite');
+    button.className =
+      'absolute top-2 right-2 rounded border border-white/20 bg-white/10 p-1.5 text-neutral-200 opacity-0 transition hover:bg-white/20 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-80 cursor-pointer';
+    wrapper.appendChild(button);
+
+    let resetTimer: number | undefined;
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code.replace(/\n$/, ''));
+        render(button, 'check');
+      } catch {
+        render(button, 'failed');
+      }
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        render(button, 'copy');
+      }, 2000);
+    });
+  });
+</script>
