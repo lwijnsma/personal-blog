@@ -12,10 +12,10 @@ I use [nix-darwin](https://github.com/nix-darwin/nix-darwin), [Home Manager](htt
 
 ## How it's set up
 
-Everything lives in one `flake.nix`, instead of being spread over `~/.config`, my home directory and the dot directories that pile up over time. The work is split in two:
+Everything lives in one `flake.nix`, instead of being spread over `~/.config`, my home directory and the dot directories that pile up over time. The config consists of two modules:
 
-- **nix-darwin** handles the system: Touch ID for sudo, the firewall, Dock and trackpad defaults, Nix garbage collection, and Homebrew. Command-line tools like `kubectl`, `uv`, `opentofu` and `s` come from nixpkgs through it.
-- **Home Manager** handles my user environment config usaly in `~/.config`
+- **nix-darwin** handles the system: Touch ID for sudo, the firewall, Dock and trackpad defaults, Nix garbage collection, and Homebrew. Command-line tools like `kubectl`, `uv`, `opentofu` and `sops` come from nixpkgs through it.
+- **Home Manager** handles my user environment, with config that usually lives in `~/.config`.
 
 ```nix
 inputs = {
@@ -73,12 +73,12 @@ read -rp "Switch? [y/N] " answer
 sudo darwin-rebuild switch --flake ".#$HOST"
 ```
 
-`./upgrade.sh` updates all inputs, and `./upgrade.sh nixpkgs` updates only the nixpks.
+`./upgrade.sh` updates all inputs, and `./upgrade.sh nixpkgs` updates only nixpkgs.
 
-`nvd` Shows the Nix packages in the currently running system and compares them with the new build. So I see which packages change before applying anything.
+`nvd` shows the Nix packages in the currently running system and compares them with the new build, so I see which packages change before applying anything.
 
 ## What I don't use
 
-Rollbacks. Every `darwin-rebuild switch` creates a generation to possibly go back to, but in practice I almost never do. Most of the time I just remove tools not needed anymore.
+Rollbacks. Every `darwin-rebuild switch` creates a generation I could go back to, but in practice I almost never do. Most of the time I just remove tools I no longer need.
 
-Mostly I use it to update everything in one go and to see what’s on my Mac.
+Mostly I use it to update everything in one go and to see what's on my Mac.
