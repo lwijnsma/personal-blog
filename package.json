@@ -15,16 +15,16 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "7.5.0",
+    "astro": "7.5.3",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@astrojs/ts-content-mapper": "^0.2.1",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.173.0"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   },
   "packageManager": "yarn@4.19.0"
 }
